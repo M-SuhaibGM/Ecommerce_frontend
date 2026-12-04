@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
+import { ProductGrid } from "@/components/product-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice, products } from "@/lib/products";
 import { removeItem, setQuantity } from "@/store/cart-slice";
@@ -22,6 +23,9 @@ export default function CartPage() {
     (total, item) => total + item.product.price * item.quantity,
     0,
   );
+  const recommendedProducts = products
+    .filter((product) => !items.some((item) => item.productId === product.id))
+    .slice(0, 4);
 
   if (!hydrated) {
     return (
@@ -233,6 +237,20 @@ export default function CartPage() {
           </p>
         </aside>
       </div>
+
+      {recommendedProducts.length > 0 && (
+        <section className="mt-16 border-t border-[#e2e1d9] pt-10 md:mt-20">
+          <div className="mb-7">
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
+              A FEW MORE THINGS
+            </p>
+            <h2 className="font-display mt-2 text-4xl tracking-[-0.05em] text-[#2f3d33]">
+              Complete your bag.
+            </h2>
+          </div>
+          <ProductGrid products={recommendedProducts} />
+        </section>
+      )}
     </div>
   );
 }

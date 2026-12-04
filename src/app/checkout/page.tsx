@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  LoaderCircle,
+  Minus,
+  Plus,
+} from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatPrice, products } from "@/lib/products";
-import { clearCart } from "@/store/cart-slice";
+import { clearCart, removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { ProductImage } from "@/components/product-image";
 
@@ -164,6 +172,54 @@ function CheckoutForm() {
 
   return (
     <div className="page-wrap pb-16 pt-10 md:pb-24 md:pt-14">
+      <nav aria-label="Checkout progress" className="mb-8 max-w-xl">
+        <ol className="flex items-center">
+          {[
+            { label: "Bag", status: "complete" },
+            { label: "Shipping", status: "current" },
+            { label: "Done", status: "upcoming" },
+          ].map((step, index) => (
+            <li
+              key={step.label}
+              aria-current={step.status === "current" ? "step" : undefined}
+              className="flex flex-1 items-center last:flex-none"
+            >
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  className={`flex size-7 items-center justify-center rounded-full border text-xs ${
+                    step.status === "complete"
+                      ? "border-[#2f493e] bg-[#2f493e] text-white"
+                      : step.status === "current"
+                        ? "border-[#2f493e] bg-[#f7f6f2] font-semibold text-[#2f493e]"
+                        : "border-[#d9dbd2] text-[#92958b]"
+                  }`}
+                >
+                  {step.status === "complete" ? <Check size={14} /> : index + 1}
+                </span>
+                <span
+                  className={`text-xs ${
+                    step.status === "upcoming"
+                      ? "text-[#92958b]"
+                      : "font-medium text-[#3d473e]"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+              {index < 2 && (
+                <span
+                  aria-hidden="true"
+                  className={`mx-3 h-px flex-1 ${
+                    step.status === "complete"
+                      ? "bg-[#2f493e]"
+                      : "bg-[#d9dbd2]"
+                  }`}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
       <Link
         href="/cart"
         className="inline-flex items-center gap-2 text-xs text-[#777a71] hover:text-[#2f493e]"
@@ -301,9 +357,42 @@ function CheckoutForm() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-[#3d473e]">{product.name}</p>
-                  <p className="mt-1 text-[10px] text-[#85887f]">
-                    Quantity {quantity}
-                  </p>
+                  <div className="mt-1 flex items-center rounded-full border border-[#deded6]">
+                    <button
+                      type="button"
+                      aria-label={`Decrease ${product.name} quantity`}
+                      onClick={() =>
+                        quantity === 1
+                          ? dispatch(removeItem(product.id))
+                          : dispatch(
+                              setQuantity({
+                                productId: product.id,
+                                quantity: quantity - 1,
+                              }),
+                            )
+                      }
+                      className="flex size-7 items-center justify-center text-[#6b7168] hover:text-[#2f493e]"
+                    >
+                      <Minus size={12} />
+                    </button>
+                    <span className="w-5 text-center text-[10px]">{quantity}</span>
+                    <button
+                      type="button"
+                      aria-label={`Increase ${product.name} quantity`}
+                      disabled={quantity >= product.stock}
+                      onClick={() =>
+                        dispatch(
+                          setQuantity({
+                            productId: product.id,
+                            quantity: quantity + 1,
+                          }),
+                        )
+                      }
+                      className="flex size-7 items-center justify-center text-[#6b7168] hover:text-[#2f493e] disabled:opacity-40"
+                    >
+                      <Plus size={12} />
+                    </button>
+                  </div>
                 </div>
                 <p className="text-xs text-[#4c554c]">
                   {formatPrice(product.price * quantity)}

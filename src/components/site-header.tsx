@@ -6,10 +6,12 @@ import {
   ArrowRight,
   ChevronDown,
   Crown,
+  Heart,
   LoaderCircle,
   LogOut,
   Menu,
   Package,
+  Search,
   ShieldCheck,
   ShoppingBag,
   UserRound,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useWishlist } from "@/lib/wishlist";
 import { clearSession } from "@/store/auth-slice";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -103,6 +106,7 @@ export function SiteHeader() {
   const cartCount = useAppSelector((state) =>
     state.cart.items.reduce((count, item) => count + item.quantity, 0),
   );
+  const wishlistCount = useWishlist().length;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -132,7 +136,7 @@ export function SiteHeader() {
         <div className="bg-[#2f493e] px-4 py-2 text-center text-[11px] font-medium tracking-[0.12em] text-white">
           A little more considered. Objects for the everyday.
         </div>
-        <header className="relative z-30 border-b border-[#e5e3db] bg-[#f7f6f2]/95 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-[#e5e3db] bg-[#f7f6f2]/95 backdrop-blur">
           <div className="page-wrap flex h-[76px] items-center justify-between gap-6">
             <SheetTrigger
               aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
@@ -266,14 +270,35 @@ export function SiteHeader() {
                 </Link>
               )}
               <Link
+                href="/products"
+                aria-label="Search products"
+                className="inline-flex size-10 items-center justify-center rounded-full text-[#3d4b42] transition hover:bg-[#ecece4]"
+              >
+                <Search size={19} strokeWidth={1.6} />
+              </Link>
+              <Link
+                href="/wishlist"
+                aria-label={`Wishlist, ${wishlistCount} item${wishlistCount === 1 ? "" : "s"}`}
+                className="relative inline-flex size-10 items-center justify-center rounded-full text-[#3d4b42] transition hover:bg-[#ecece4]"
+              >
+                <Heart size={19} strokeWidth={1.6} />
+                {wishlistCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex size-[17px] items-center justify-center rounded-full bg-[#2f493e] text-[9px] font-semibold text-white">
+                    {wishlistCount}
+                  </span>
+                )}
+              </Link>
+              <Link
                 href="/cart"
                 aria-label={`Shopping bag, ${cartCount} item${cartCount === 1 ? "" : "s"}`}
                 className="relative inline-flex size-10 items-center justify-center rounded-full text-[#3d4b42] transition hover:bg-[#ecece4]"
               >
                 <ShoppingBag size={19} strokeWidth={1.6} />
-                <span className="absolute -right-0.5 -top-0.5 flex size-[17px] items-center justify-center rounded-full bg-[#2f493e] text-[9px] font-semibold text-white">
-                  {cartCount}
-                </span>
+                {cartCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex size-[17px] items-center justify-center rounded-full bg-[#2f493e] text-[9px] font-semibold text-white">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
             </div>
           </div>

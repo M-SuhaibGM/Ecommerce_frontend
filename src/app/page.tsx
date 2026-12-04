@@ -88,7 +88,7 @@ export default function Home() {
 
           <div className="relative min-h-[390px] overflow-hidden bg-[#d3d5ca] md:min-h-full">
             <Image
-              src="/images/living-room.svg"
+              src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1600&q=85"
               alt="Warm, natural living room with thoughtful furniture and light"
               fill
               priority
