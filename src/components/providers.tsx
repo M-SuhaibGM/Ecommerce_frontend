@@ -41,7 +41,10 @@ function StoreBootstrap() {
     try {
       const items = readCart();
       store.dispatch(hydrateCart(items));
-      window.localStorage.setItem("forma-cart", JSON.stringify(items));
+      window.localStorage.setItem(
+        "forma-cart",
+        JSON.stringify(store.getState().cart.items),
+      );
     } catch (error) {
       console.error("Could not restore the saved cart.", error);
       window.localStorage.removeItem("forma-cart");

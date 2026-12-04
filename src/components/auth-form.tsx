@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { ApiError, apiRequest, googleSignInUrl } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,12 +23,19 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (isRegister && password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -57,7 +64,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     } catch (requestError) {
       const message =
         requestError instanceof ApiError && requestError.status === 404
-          ? "This auth endpoint is not available in the backend yet."
+          ? "This authentication endpoint is unavailable right now. Please try again later."
           : requestError instanceof Error
             ? requestError.message
             : "Could not sign in. Please try again.";
@@ -151,18 +158,66 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             <Label htmlFor="password" className="text-xs text-[#555d54]">
               Password
             </Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              minLength={8}
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="h-11 rounded-sm border-[#d9dbd2] bg-white"
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                minLength={8}
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="h-11 rounded-sm border-[#d9dbd2] bg-white pr-10"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[#777a71] hover:text-[#2f493e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#566b59]"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
+          {isRegister && (
+            <div className="space-y-2">
+              <Label htmlFor="confirm-password" className="text-xs text-[#555d54]">
+                Confirm password
+              </Label>
+              <div className="relative">
+                <Input
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className="h-11 rounded-sm border-[#d9dbd2] bg-white pr-10"
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    showConfirmPassword
+                      ? "Hide confirmed password"
+                      : "Show confirmed password"
+                  }
+                  aria-pressed={showConfirmPassword}
+                  onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[#777a71] hover:text-[#2f493e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#566b59]"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={16} />
+                  ) : (
+                    <Eye size={16} />
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
 
           {error && (
             <p

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, InputHTMLAttributes, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,6 +44,26 @@ const initialShipping: ShippingFields = {
   shippingCountry: "",
 };
 
+function nameCharacters(value: string) {
+  return value.replace(/[^\p{L}\p{M}\p{Zs}.'’-]/gu, "");
+}
+
+function addressCharacters(value: string) {
+  return value.replace(/[^\p{L}\p{M}\p{N}\p{Zs}.,#/'’&()-]/gu, "");
+}
+
+function phoneDigits(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0092") && digits.length === 14) {
+    digits = digits.slice(4);
+  } else if (digits.startsWith("92") && digits.length === 12) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith("0") && digits.length === 11) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 10);
+}
+
 type PlaceOrderResult = {
   id?: string;
   order?: { id?: string };
@@ -85,6 +105,7 @@ function CheckoutForm() {
               quantity,
             })),
             ...shipping,
+            shippingPhone: `+92${shipping.shippingPhone}`,
           }),
         },
         accessToken,
@@ -255,6 +276,9 @@ function CheckoutForm() {
                 setShipping((state) => ({ ...state, shippingName: value }))
               }
               required
+              maxLength={120}
+              sanitize={nameCharacters}
+              helper="Use letters, spaces, apostrophes, periods, or hyphens."
             />
             <Field
               id="shippingPhone"
@@ -264,7 +288,16 @@ function CheckoutForm() {
                 setShipping((state) => ({ ...state, shippingPhone: value }))
               }
               required
-              autoComplete="tel"
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]{10}"
+              maxLength={10}
+              autoComplete="tel-national"
+              prefix="+92"
+              placeholder="3001234567"
+              title="Enter exactly 10 digits after +92."
+              helper="The +92 country code is fixed; enter 10 digits."
+              sanitize={phoneDigits}
             />
             <Field
               id="shippingLine1"
@@ -276,6 +309,9 @@ function CheckoutForm() {
               required
               className="sm:col-span-2"
               autoComplete="address-line1"
+              maxLength={200}
+              sanitize={addressCharacters}
+              helper="Letters and numbers are allowed (up to 200 characters)."
             />
             <Field
               id="shippingLine2"
@@ -286,6 +322,8 @@ function CheckoutForm() {
               }
               className="sm:col-span-2"
               autoComplete="address-line2"
+              maxLength={200}
+              sanitize={addressCharacters}
             />
             <Field
               id="shippingCity"
@@ -296,6 +334,8 @@ function CheckoutForm() {
               }
               required
               autoComplete="address-level2"
+              maxLength={100}
+              sanitize={nameCharacters}
             />
             <Field
               id="shippingState"
@@ -306,6 +346,8 @@ function CheckoutForm() {
               }
               required
               autoComplete="address-level1"
+              maxLength={100}
+              sanitize={nameCharacters}
             />
             <Field
               id="shippingPostalCode"
@@ -319,6 +361,12 @@ function CheckoutForm() {
               }
               required
               autoComplete="postal-code"
+              inputMode="numeric"
+              pattern="[0-9]{5}"
+              maxLength={5}
+              title="Enter exactly 5 digits."
+              helper="Enter exactly 5 digits."
+              sanitize={(value) => value.replace(/\D/g, "").slice(0, 5)}
             />
             <Field
               id="shippingCountry"
@@ -329,6 +377,8 @@ function CheckoutForm() {
               }
               required
               autoComplete="country-name"
+              maxLength={100}
+              sanitize={nameCharacters}
             />
           </div>
           <p className="mt-5 max-w-xl text-[11px] leading-5 text-[#92958b]">
@@ -451,6 +501,15 @@ function Field({
   required = false,
   className = "",
   autoComplete,
+  type = "text",
+  inputMode,
+  pattern,
+  maxLength,
+  title,
+  prefix,
+  placeholder,
+  helper,
+  sanitize,
 }: {
   id: keyof ShippingFields;
   label: string;
@@ -459,21 +518,53 @@ function Field({
   required?: boolean;
   className?: string;
   autoComplete?: string;
+  type?: string;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
+  pattern?: string;
+  maxLength?: number;
+  title?: string;
+  prefix?: string;
+  placeholder?: string;
+  helper?: string;
+  sanitize?: (value: string) => string;
 }) {
   return (
     <div className={`space-y-2 ${className}`}>
       <Label htmlFor={id} className="text-xs text-[#555d54]">
         {label}
       </Label>
-      <Input
-        id={id}
-        name={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        required={required}
-        autoComplete={autoComplete}
-        className="h-11 rounded-sm border-[#d9dbd2] bg-[#fffefa]"
-      />
+      <div className={prefix ? "relative" : undefined}>
+        {prefix && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-[#626a60]"
+          >
+            {prefix}
+          </span>
+        )}
+        <Input
+          id={id}
+          name={id}
+          type={type}
+          inputMode={inputMode}
+          pattern={pattern}
+          maxLength={maxLength}
+          title={title}
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) =>
+            onChange(
+              sanitize ? sanitize(event.target.value) : event.target.value,
+            )
+          }
+          required={required}
+          autoComplete={autoComplete}
+          className={`h-11 rounded-sm border-[#d9dbd2] bg-[#fffefa] ${
+            prefix ? "pl-12" : ""
+          }`}
+        />
+      </div>
+      {helper && <p className="text-[10px] leading-4 text-[#83867e]">{helper}</p>}
     </div>
   );
 }
