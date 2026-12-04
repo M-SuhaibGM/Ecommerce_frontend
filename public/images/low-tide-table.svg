@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1125" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="0" x2="795" y2="1125" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E4E0D5"/>
+      <stop offset="1" stop-color="#C9C6B9"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="288" y1="413" x2="615" y2="867" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B89973"/>
+      <stop offset="1" stop-color="#80684E"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1125H0z"/>
+  <path fill="#B6A58A" d="M0 870h900v255H0z"/>
+  <path fill="#9E8463" d="M0 851h900v34H0z"/>
+  <path fill="#D8D2C4" d="M132 118h254v238H132z"/>
+  <path fill="#8D9A8B" d="M154 140h210v192H154z"/>
+  <path fill="#E5E5D9" d="M170 156h178v160H170z"/>
+  <path fill="#ADB5A7" d="M251 156h12v160h-12zM170 230h178v12H170z"/>
+  <path fill="url(#wood)" d="M244 491c0-37 30-67 67-67h276c37 0 67 30 67 67v36H244v-36Z"/>
+  <path fill="#A98A64" d="M265 522h370v63H265z"/>
+  <path fill="#9B7E5D" d="M297 583h32v289h-32zM570 583h32v289h-32z"/>
+  <path fill="#7C674F" d="M278 861h72v21h-72zM549 861h72v21h-72z"/>
+  <path fill="#E4D6BD" d="M378 421h73v70h-73z"/>
+  <path fill="#7A8571" d="M412 325c-30 0-54 24-54 54v43h108v-43c0-30-24-54-54-54Z"/>
+  <path fill="#84917B" d="M369 417h86v17h-86z"/>
+  <path fill="#697666" fill-opacity=".13" d="M0 0h900v1125H0z"/>
+</svg>

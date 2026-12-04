@@ -1,0 +1,233 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, useState } from "react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ApiError, apiRequest, googleSignInUrl } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAppDispatch } from "@/store/hooks";
+import {
+  setSession,
+  startRouteTransition,
+  type StoreUser,
+} from "@/store/auth-slice";
+
+export function AuthForm({ mode }: { mode: "login" | "register" }) {
+  const isRegister = mode === "register";
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const result = await apiRequest<{
+        accessToken: string;
+        user: StoreUser;
+      }>(`/auth/${mode === "login" ? "login" : "register"}`, {
+        method: "POST",
+        body: JSON.stringify(
+          isRegister ? { name, email, password } : { email, password },
+        ),
+      });
+
+      if (!result.accessToken || !result.user) {
+        throw new Error("The API did not return a signed-in user.");
+      }
+
+      const next = searchParams.get("next");
+      const destination =
+        next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+      dispatch(setSession(result));
+      if (destination.split(/[?#]/, 1)[0] !== window.location.pathname) {
+        dispatch(startRouteTransition());
+      }
+      router.replace(destination);
+    } catch (requestError) {
+      const message =
+        requestError instanceof ApiError && requestError.status === 404
+          ? "This auth endpoint is not available in the backend yet."
+          : requestError instanceof Error
+            ? requestError.message
+            : "Could not sign in. Please try again.";
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-[calc(100vh-250px)] items-center gap-10 py-12 md:grid-cols-[1fr_0.85fr] md:gap-16 md:py-16">
+      <div className="hidden min-h-[560px] flex-col justify-between bg-[#e6e5dc] p-10 md:flex lg:p-14">
+        <div>
+          <p className="text-[10px] font-semibold tracking-[0.2em] text-[#788675]">
+            A SLOWER KIND OF SHOPPING
+          </p>
+          <h1 className="font-display mt-5 max-w-lg text-6xl leading-[0.98] tracking-[-0.06em] text-[#2f3d33]">
+            Make room for the things you love.
+          </h1>
+        </div>
+        <p className="max-w-sm text-sm leading-7 text-[#6d756b]">
+          Your Forma account keeps your details close, your bag ready, and your
+          order history in one thoughtful place.
+        </p>
+      </div>
+
+      <div className="mx-auto w-full max-w-[410px] px-5 md:px-0">
+        <p className="text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
+          {isRegister ? "WELCOME TO FORMA" : "WELCOME BACK"}
+        </p>
+        <h2 className="font-display mt-3 text-4xl tracking-[-0.05em] text-[#2f3d33]">
+          {isRegister ? "Create your account" : "Sign in to your account"}
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-[#777a71]">
+          {isRegister
+            ? "A few details, then you're on your way."
+            : "Your bag and your orders are waiting for you."}
+        </p>
+
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-7 h-11 w-full rounded-sm border-[#d9dbd2] bg-transparent text-xs"
+          onClick={() => {
+            dispatch(startRouteTransition());
+            window.location.assign(googleSignInUrl());
+          }}
+        >
+          <GoogleMark /> Continue with Google
+        </Button>
+
+        <div className="my-6 flex items-center gap-3 text-[10px] text-[#a0a197]">
+          <span className="h-px flex-1 bg-[#e3e2da]" />
+          OR WITH EMAIL
+          <span className="h-px flex-1 bg-[#e3e2da]" />
+        </div>
+
+        <form onSubmit={submit} className="space-y-4">
+          {isRegister && (
+            <div className="space-y-2">
+              <Label htmlFor="name" className="text-xs text-[#555d54]">
+                Your name
+              </Label>
+              <Input
+                id="name"
+                name="name"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className="h-11 rounded-sm border-[#d9dbd2] bg-white"
+              />
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="email" className="text-xs text-[#555d54]">
+              Email address
+            </Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="h-11 rounded-sm border-[#d9dbd2] bg-white"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-xs text-[#555d54]">
+              Password
+            </Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              minLength={8}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="h-11 rounded-sm border-[#d9dbd2] bg-white"
+            />
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-sm border border-[#e9d4cf] bg-[#fbf2ef] px-3 py-2 text-xs leading-5 text-[#9b5146]"
+            >
+              {error}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-12 w-full rounded-sm bg-[#2f493e] text-xs hover:bg-[#24392f]"
+          >
+            {submitting ? (
+              <>
+                <LoaderCircle className="animate-spin" size={15} />
+                Please wait
+              </>
+            ) : (
+              <>
+                {isRegister ? "Create account" : "Sign in"}
+                <ArrowRight size={15} />
+              </>
+            )}
+          </Button>
+        </form>
+
+        <p className="mt-6 text-center text-xs text-[#777a71]">
+          {isRegister ? "Already have an account?" : "New to Forma?"}{" "}
+          <Link
+            href={isRegister ? "/login" : "/register"}
+            className="font-medium text-[#405247] underline underline-offset-4"
+          >
+            {isRegister ? "Sign in" : "Create an account"}
+          </Link>
+        </p>
+        <p className="mt-5 text-center text-[10px] leading-5 text-[#96998f]">
+          By continuing, you agree to our terms and privacy policy.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 48 48">
+      <path
+        fill="#4285F4"
+        d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"
+      />
+    </svg>
+  );
+}

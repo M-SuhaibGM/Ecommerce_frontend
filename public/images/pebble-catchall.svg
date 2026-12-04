@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1125" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="108" y1="0" x2="800" y2="1125" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E7DFD1"/>
+      <stop offset="1" stop-color="#CFC5B5"/>
+    </linearGradient>
+    <linearGradient id="tray" x1="225" y1="465" x2="676" y2="758" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9D1C3"/>
+      <stop offset="1" stop-color="#A89C89"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1125H0z"/>
+  <path fill="#A78E6F" d="M0 824h900v301H0z"/>
+  <path fill="#C1A887" d="M73 805h754v39H73z"/>
+  <path fill="#8D7458" d="M125 844h25v281h-25zM750 844h25v281h-25z"/>
+  <ellipse cx="451" cy="637" fill="#978B78" rx="260" ry="157"/>
+  <ellipse cx="451" cy="606" fill="url(#tray)" rx="260" ry="157"/>
+  <ellipse cx="451" cy="605" fill="#E8E0D2" rx="210" ry="112"/>
+  <ellipse cx="451" cy="606" fill="#D4CBBC" rx="185" ry="91"/>
+  <path fill="#A98D6C" d="M347 571c22-46 77-67 121-43 31 18 39 52 21 83-23 40-83 59-125 33-29-18-34-47-17-73Z"/>
+  <path fill="#C5AA87" d="M453 575c26-38 73-49 104-24 24 19 26 48 4 76-26 33-76 44-107 20-24-18-25-47-1-72Z"/>
+  <path fill="#6E7869" fill-opacity=".13" d="M0 0h900v1125H0z"/>
+</svg>

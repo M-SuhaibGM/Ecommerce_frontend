@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Forma storefront
 
-## Getting Started
+The customer and admin frontend is built with Next.js App Router, TypeScript,
+Tailwind CSS, shadcn/ui, and Redux Toolkit.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The storefront runs at [http://localhost:3000](http://localhost:3000). Set
+`NEXT_PUBLIC_API_URL` to the Express API base URL if it is not
+`http://localhost:5000/api`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Included routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Public storefront: `/`, `/products`, `/products/[slug]`, `/cart`
+- Customer: `/login`, `/register`, `/checkout`, `/orders`, `/orders/[id]`
+- Admin: `/admin`, `/admin/products`, `/admin/products/new`,
+  `/admin/products/[id]/edit`, `/admin/categories`,
+  `/admin/categories/new`, `/admin/orders`, `/admin/customers`
 
-## Learn More
+Cart product IDs and quantities are stored in the browser; the access token and
+user session live in Redux memory, while session refresh uses the API's
+httpOnly cookie.
 
-To learn more about Next.js, take a look at the following resources:
+## Backend integration status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The product catalog currently uses clearly labeled sample data because the
+product and category endpoints are not implemented yet. Auth forms and checkout
+are wired to the planned API routes and display API errors rather than
+pretending a request succeeded. The existing backend currently provides Google
+OAuth, session refresh/logout, and the signed-in user endpoint.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The admin route guard improves the client experience but is not a security
+boundary; the Express API must enforce the Admin role on every `/admin` route.
 
-## Deploy on Vercel
+## Product image uploads
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The sample catalog uses Unsplash images with bundled local SVG fallbacks.
+Admins can upload JPEG, PNG, WebP, or AVIF images (up to 8 MB) from the
+product form using UploadThing. Set `UPLOADTHING_TOKEN` in `client/.env.local`
+using a token from the UploadThing dashboard. The UploadThing route verifies
+the current bearer token against the backend `/users/me` endpoint and permits
+only users with the `ADMIN` role. Set `API_URL` if the backend URL reachable
+from the Next.js server differs from `NEXT_PUBLIC_API_URL`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```

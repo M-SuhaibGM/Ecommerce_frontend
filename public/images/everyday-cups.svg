@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1125" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="104" y1="0" x2="796" y2="1125" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E8E5D9"/>
+      <stop offset="1" stop-color="#C7CDC1"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="278" y1="445" x2="630" y2="815" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E6E0D3"/>
+      <stop offset="1" stop-color="#B7B8A9"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h900v1125H0z"/>
+  <path fill="#B5A68D" d="M0 814h900v311H0z"/>
+  <path fill="#A18B6D" d="M75 797h750v37H75z"/>
+  <path fill="#90785B" d="M120 834h25v291h-25zM755 834h25v291h-25z"/>
+  <path fill="#F0E8D8" d="M274 346h294v76H274z"/>
+  <path fill="#C6B9A5" d="M260 402h323v24H260z"/>
+  <path fill="url(#cup)" d="M280 444h215v249c0 76-49 126-108 126-61 0-107-50-107-126V444Z"/>
+  <path fill="#D9D4C7" d="M495 484h65c55 0 83 32 83 82 0 53-32 84-83 84h-65v-32h63c31 0 50-17 50-52 0-32-18-49-50-49h-63v-33Z"/>
+  <path fill="#EEE9DE" d="M280 444h215v37H280z"/>
+  <path fill="#B3B7A9" d="M297 820c34 22 82 24 116 3"/>
+  <path fill="#D6D0C1" d="M501 318h161v54H501z"/>
+  <path fill="#E7E2D6" d="M510 370h143v133c0 39-30 69-71 69-43 0-72-30-72-69V370Z"/>
+  <path fill="#D6D0C1" d="M653 394h45c35 0 54 22 54 55 0 35-20 57-54 57h-45v-25h42c19 0 30-11 30-32 0-20-11-31-30-31h-42v-24Z"/>
+  <path fill="#76816F" fill-opacity=".12" d="M0 0h900v1125H0z"/>
+</svg>

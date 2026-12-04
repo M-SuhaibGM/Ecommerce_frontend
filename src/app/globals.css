@@ -1,26 +1,114 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #f7f6f2;
+  --foreground: #242823;
+  --card: #fffefa;
+  --card-foreground: #242823;
+  --popover: #fffefa;
+  --popover-foreground: #242823;
+  --primary: #2f493e;
+  --primary-foreground: #fffefa;
+  --secondary: #ecece4;
+  --secondary-foreground: #2f493e;
+  --muted: #efeee8;
+  --muted-foreground: #777a71;
+  --accent: #e6e9df;
+  --accent-foreground: #293e34;
+  --destructive: #b94a42;
+  --border: #e4e3dc;
+  --input: #e4e3dc;
+  --ring: #789080;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.font-display {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.page-wrap {
+  width: min(100% - 2.5rem, 76rem);
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .page-wrap {
+    width: min(100% - 5rem, 76rem);
+  }
+}
+
+.image-wash {
+  background:
+    linear-gradient(180deg, transparent 48%, rgb(18 24 20 / 34%) 100%),
+    linear-gradient(90deg, rgb(29 44 36 / 16%), transparent 58%);
+}
+
+.white-scrollbar {
+  scrollbar-color: rgb(255 255 255 / 55%) transparent;
+  scrollbar-width: thin;
+}
+
+.white-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.white-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.white-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 55%);
 }
