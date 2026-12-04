@@ -38,6 +38,11 @@ OAuth, session refresh/logout, and the signed-in user endpoint.
 The admin route guard improves the client experience but is not a security
 boundary; the Express API must enforce the Admin role on every `/admin` route.
 
+To populate a local backend database with repeatable sample categories,
+products, customers, inventory, and orders, run `npm run seed:demo` from the
+`server` directory. The script uses reserved `.test` customer emails and should
+only be run against a development database.
+
 ## Product image uploads
 
 The sample catalog uses Unsplash images with bundled local SVG fallbacks.
