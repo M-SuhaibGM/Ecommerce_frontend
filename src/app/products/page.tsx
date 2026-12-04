@@ -12,6 +12,7 @@ export default async function ProductsPage({
   return (
     <Suspense>
       <ProductCatalog
+        key={`${category}:${q}`}
         products={products.filter((product) => product.isActive)}
         initialCategory={category}
         initialQuery={q}

@@ -1,12 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowLeft, ArrowRight, Minus, Plus, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ProductGrid } from "@/components/product-grid";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPrice, products } from "@/lib/products";
+import { formatPrice, products, type Product } from "@/lib/products";
 import { removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { ProductImage } from "@/components/product-image";
@@ -15,6 +25,7 @@ export default function CartPage() {
   const dispatch = useAppDispatch();
   const items = useAppSelector((state) => state.cart.items);
   const hydrated = useAppSelector((state) => state.cart.hydrated);
+  const [pendingRemoval, setPendingRemoval] = useState<Product | null>(null);
   const cartProducts = items.flatMap((item) => {
     const product = products.find((entry) => entry.id === item.productId);
     return product ? [{ product, quantity: item.quantity }] : [];
@@ -114,12 +125,12 @@ export default function CartPage() {
         </p>
       </div>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_340px] lg:gap-16">
-        <div className="divide-y divide-[#e2e1d9]">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px] lg:gap-12">
+        <div className="space-y-3">
           {cartProducts.map(({ product, quantity }) => (
             <article
               key={product.id}
-              className="grid grid-cols-[88px_1fr_auto] gap-4 py-5 first:pt-0 sm:grid-cols-[112px_1fr_auto] sm:gap-6"
+              className="grid grid-cols-[84px_minmax(0,1fr)_auto] gap-4 rounded-sm border border-[#e2e1d9] bg-[#fffefa] p-3 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:gap-5 sm:p-4"
             >
               <Link
                 href={`/products/${product.slug}`}
@@ -130,17 +141,17 @@ export default function CartPage() {
                   src={product.images[0]}
                   fallbackSrc={product.fallbackImage ?? "/images/arc-lamp.svg"}
                   alt={product.name}
-                  sizes="112px"
+                  sizes="120px"
                   className="object-cover"
                 />
               </Link>
-              <div className="flex flex-col items-start py-1">
+                <div className="flex min-w-0 flex-col items-start py-1">
                 <p className="text-[9px] uppercase tracking-[0.16em] text-[#909389]">
                   {product.category}
                 </p>
                 <Link
                   href={`/products/${product.slug}`}
-                  className="font-display mt-1 text-[19px] text-[#303830] hover:text-[#667d6c]"
+                    className="font-display mt-1 text-lg text-[#303830] hover:text-[#667d6c] sm:text-xl"
                 >
                   {product.name}
                 </Link>
@@ -153,7 +164,7 @@ export default function CartPage() {
                     aria-label={`Decrease ${product.name} quantity`}
                     onClick={() =>
                       quantity === 1
-                        ? dispatch(removeItem(product.id))
+                        ? setPendingRemoval(product)
                         : dispatch(
                             setQuantity({
                               productId: product.id,
@@ -185,7 +196,7 @@ export default function CartPage() {
                 </div>
               </div>
               <div className="flex flex-col items-end justify-between py-1">
-                <p className="text-sm text-[#414a42]">
+                <p className="whitespace-nowrap text-sm text-[#414a42]">
                   {formatPrice(product.price * quantity)}
                 </p>
                 <Button
@@ -193,8 +204,8 @@ export default function CartPage() {
                   variant="ghost"
                   size="icon"
                   aria-label={`Remove ${product.name} from bag`}
-                  onClick={() => dispatch(removeItem(product.id))}
-                  className="text-[#95988f] hover:bg-transparent hover:text-[#9b554b]"
+                  onClick={() => setPendingRemoval(product)}
+                  className="text-[#95988f] hover:bg-[#f8efec] hover:text-[#9b554b]"
                 >
                   <Trash2 size={16} />
                 </Button>
@@ -203,8 +214,11 @@ export default function CartPage() {
           ))}
         </div>
 
-        <aside className="h-fit rounded-sm border border-[#e2e1d9] bg-[#f1f0eb] p-5 sm:p-6">
-          <h2 className="font-display text-2xl tracking-[-0.03em] text-[#354238]">
+        <aside className="h-fit rounded-sm border border-[#e2e1d9] bg-[#f1f0eb] p-5 sm:p-6 lg:sticky lg:top-28">
+          <p className="text-[9px] font-semibold tracking-[0.18em] text-[#89917f]">
+            YOUR ORDER
+          </p>
+          <h2 className="font-display mt-2 text-2xl tracking-[-0.03em] text-[#354238]">
             A quick look
           </h2>
           <div className="mt-5 flex justify-between border-b border-[#dcdcd3] pb-4 text-sm">
@@ -251,6 +265,44 @@ export default function CartPage() {
           <ProductGrid products={recommendedProducts} />
         </section>
       )}
+
+      <AlertDialog
+        open={pendingRemoval !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoval(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-sm border border-[#e5e3db] bg-[#fffefa]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl tracking-tight text-[#2f3d33]">
+              Remove this piece?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-[#777a71]">
+              {pendingRemoval &&
+                `Are you sure you want to remove ${pendingRemoval.name} from your bag?`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="border-[#e5e3db] bg-[#f7f6f2]">
+            <AlertDialogCancel
+              onClick={() => setPendingRemoval(null)}
+              className="rounded-sm"
+            >
+              Keep it
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (pendingRemoval) dispatch(removeItem(pendingRemoval.id));
+                setPendingRemoval(null);
+              }}
+              className="rounded-sm"
+            >
+              Remove piece
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
