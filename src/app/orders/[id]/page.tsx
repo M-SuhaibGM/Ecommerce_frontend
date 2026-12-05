@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
-import { DataResource } from "@/components/data-resource";
+import { OrderDetailView } from "@/components/order-detail-view";
 
 function OrderDetail() {
   const params = useParams<{ id: string }>();
   const orderId = params.id;
-  const endpoint = `/orders/${encodeURIComponent(orderId)}`;
 
   return (
     <div className="page-wrap pb-16 pt-10 md:pb-24 md:pt-16">
@@ -27,11 +26,7 @@ function OrderDetail() {
           Order details
         </h1>
       </div>
-      <DataResource
-        endpoint={endpoint}
-        emptyTitle="We couldn't find this order."
-        emptyDescription="Check the link or return to your order history."
-      />
+      <OrderDetailView orderId={orderId} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, getFreshAccessToken } from "@/lib/api";
 import { useUploadThing } from "@/lib/uploadthing";
 import { useAppSelector } from "@/store/hooks";
 
@@ -48,6 +48,10 @@ const emptyProduct: ProductFormState = {
 export function ProductAdminForm({ productId }: { productId?: string }) {
   const router = useRouter();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const accessTokenRef = useRef(accessToken);
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
   const [values, setValues] = useState(emptyProduct);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,9 +59,10 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
   const [uploadError, setUploadError] = useState("");
   const [error, setError] = useState("");
   const { startUpload, isUploading } = useUploadThing("productImage", {
-    headers: () => ({
-      Authorization: accessToken ? `Bearer ${accessToken}` : "",
-    }),
+    headers: async (): Promise<HeadersInit> => {
+      const token = await getFreshAccessToken(accessTokenRef.current);
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    },
     onClientUploadComplete: (uploadedFiles) => {
       const uploadedImage = uploadedFiles[0];
       if (!uploadedImage) {

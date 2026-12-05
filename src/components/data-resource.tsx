@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, CircleAlert } from "lucide-react";
 import { useAppSelector } from "@/store/hooks";
 import { apiRequest } from "@/lib/api";
@@ -50,11 +50,16 @@ export function DataResource({
   emptyDescription: string;
 }) {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const accessTokenRef = useRef(accessToken);
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
   const [resource, setResource] = useState<ResourceState>({
     key: "",
     status: "loading",
   });
-  const requestKey = `${endpoint}:${accessToken ?? ""}`;
+  const requestKey = `${endpoint}:${userId ?? ""}`;
   const currentResource = useMemo<ResourceState>(
     () =>
       resource.key === requestKey
@@ -64,9 +69,10 @@ export function DataResource({
   );
 
   useEffect(() => {
-    if (!accessToken) return;
+    const token = accessTokenRef.current;
+    if (!token || !userId) return;
     let active = true;
-    apiRequest<unknown>(endpoint, {}, accessToken)
+    apiRequest<unknown>(endpoint, {}, token)
       .then((data) => {
         if (active) setResource({ key: requestKey, status: "ready", data });
       })
@@ -84,7 +90,7 @@ export function DataResource({
     return () => {
       active = false;
     };
-  }, [accessToken, endpoint, requestKey]);
+  }, [endpoint, requestKey, userId]);
 
   const rows = useMemo(
     () =>

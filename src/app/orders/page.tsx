@@ -1,5 +1,5 @@
 import { AuthGuard } from "@/components/auth-guard";
-import { DataResource } from "@/components/data-resource";
+import { OrderHistoryView } from "@/components/order-history-view";
 
 export default function OrdersPage() {
   return (
@@ -16,11 +16,7 @@ export default function OrdersPage() {
             The little things you chose, all in one place.
           </p>
         </div>
-        <DataResource
-          endpoint="/orders"
-          emptyTitle="No orders yet."
-          emptyDescription="Once you place your first order, we’ll keep its details and status right here."
-        />
+        <OrderHistoryView />
       </div>
     </AuthGuard>
   );

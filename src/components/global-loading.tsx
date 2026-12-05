@@ -20,6 +20,16 @@ export function GlobalLoading() {
     dispatch(finishRouteTransition());
   }, [dispatch, pathname]);
 
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        dispatch(finishRouteTransition());
+      }
+    }
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [dispatch]);
+
   if (!isLoading) return null;
 
   return (

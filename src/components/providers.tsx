@@ -64,13 +64,21 @@ function StoreBootstrap() {
     });
 
     let active = true;
+    if (window.location.pathname === "/auth/callback") {
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    }
+
     store.dispatch(startAuthBootstrap());
     refreshSession()
       .then((session) => {
-        if (active) store.dispatch(setSession(session));
+        if (!active || store.getState().auth.status === "authenticated") return;
+        store.dispatch(setSession(session));
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active || store.getState().auth.status === "authenticated") return;
         if (error instanceof ApiError && error.status === 401) {
           store.dispatch(setAnonymous());
           return;

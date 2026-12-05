@@ -20,6 +20,7 @@ import {
 import { apiRequest } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { useWishlist } from "@/lib/wishlist";
+import { useIsClient } from "@/lib/use-is-client";
 import { clearSession } from "@/store/auth-slice";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -106,11 +107,14 @@ export function SiteHeader() {
   const cartCount = useAppSelector((state) =>
     state.cart.items.reduce((count, item) => count + item.quantity, 0),
   );
+  const cartHydrated = useAppSelector((state) => state.cart.hydrated);
   const wishlistCount = useWishlist().length;
+  const hasMounted = useIsClient();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const visibleCartCount = hasMounted && cartHydrated ? cartCount : 0;
 
   async function signOut() {
     if (isSigningOut) return;
@@ -290,13 +294,13 @@ export function SiteHeader() {
               </Link>
               <Link
                 href="/cart"
-                aria-label={`Shopping bag, ${cartCount} item${cartCount === 1 ? "" : "s"}`}
+                aria-label={`Shopping bag, ${visibleCartCount} item${visibleCartCount === 1 ? "" : "s"}`}
                 className="relative inline-flex size-10 items-center justify-center rounded-full text-[#3d4b42] transition hover:bg-[#ecece4]"
               >
                 <ShoppingBag size={19} strokeWidth={1.6} />
-                {cartCount > 0 && (
+                {visibleCartCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 flex size-[17px] items-center justify-center rounded-full bg-[#2f493e] text-[9px] font-semibold text-white">
-                    {cartCount}
+                    {visibleCartCount}
                   </span>
                 )}
               </Link>

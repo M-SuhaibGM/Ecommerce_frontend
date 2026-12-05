@@ -4,11 +4,16 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import {
+  apiRequest,
+  exchangeGoogleCode,
+  sanitizeNextPath,
+} from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
 import { useAppDispatch } from "@/store/hooks";
 import {
   finishRouteTransition,
+  setAnonymous,
   setSession,
   startRouteTransition,
   type StoreUser,
@@ -16,42 +21,65 @@ import {
 
 function CallbackContent() {
   const searchParams = useSearchParams();
+  const code = searchParams.get("code");
   const token = searchParams.get("token");
+  const authErrorParam = searchParams.get("error");
+  const nextParam = searchParams.get("next");
   const router = useRouter();
   const dispatch = useAppDispatch();
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!token) return;
+    if (authErrorParam || (!code && !token)) {
+      dispatch(setAnonymous());
+      dispatch(finishRouteTransition());
+      return;
+    }
 
     let active = true;
     dispatch(startRouteTransition());
-    window.history.replaceState(window.history.state, "", "/auth/callback");
-    apiRequest<{ user: StoreUser }>("/users/me", {}, token)
-      .then(({ user }) => {
+
+    const authenticate = code
+      ? exchangeGoogleCode(code)
+      : apiRequest<{ user: StoreUser }>("/users/me", {}, token!).then(
+          ({ user }) => ({
+            accessToken: token!,
+            user,
+            next: nextParam ?? "/",
+          }),
+        );
+
+    authenticate
+      .then(({ accessToken, user, next }) => {
         if (!active) return;
-        dispatch(setSession({ accessToken: token, user }));
+        const destination = sanitizeNextPath(next ?? nextParam);
+        dispatch(setSession({ accessToken, user }));
         dispatch(startRouteTransition());
-        router.replace("/");
+        router.replace(destination);
       })
       .catch((requestError: unknown) => {
-        if (active) {
-          dispatch(finishRouteTransition());
-          setError(
-            requestError instanceof Error
-              ? requestError.message
-              : "Could not complete Google sign-in.",
-          );
-        }
+        if (!active) return;
+        dispatch(setAnonymous());
+        dispatch(finishRouteTransition());
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Could not complete Google sign-in.",
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [dispatch, router, token]);
+  }, [authErrorParam, code, dispatch, nextParam, router, token]);
 
   const message =
-    error || (!token ? "The sign-in link did not include an access token." : "");
+    error ||
+    (authErrorParam
+      ? "Google sign-in could not be completed. Please try again."
+      : !code && !token
+        ? "The sign-in link was incomplete or expired."
+        : "");
 
   return (
     <div className="page-wrap flex min-h-[52vh] flex-col items-center justify-center py-16 text-center">

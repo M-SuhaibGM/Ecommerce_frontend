@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiRequest } from "@/lib/api";
 import { formatPrice, products } from "@/lib/products";
+import { useIsClient } from "@/lib/use-is-client";
 import { clearCart, removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { ProductImage } from "@/components/product-image";
@@ -73,6 +74,7 @@ function CheckoutForm() {
   const dispatch = useAppDispatch();
   const items = useAppSelector((state) => state.cart.items);
   const hydrated = useAppSelector((state) => state.cart.hydrated);
+  const hasMounted = useIsClient();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [shipping, setShipping] = useState(initialShipping);
   const [submitting, setSubmitting] = useState(false);
@@ -130,7 +132,7 @@ function CheckoutForm() {
     }
   }
 
-  if (!hydrated) {
+  if (!hasMounted || !hydrated) {
     return (
       <div
         aria-busy="true"

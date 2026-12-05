@@ -17,6 +17,7 @@ import {
 import { ProductGrid } from "@/components/product-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPrice, products, type Product } from "@/lib/products";
+import { useIsClient } from "@/lib/use-is-client";
 import { removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { ProductImage } from "@/components/product-image";
@@ -25,6 +26,7 @@ export default function CartPage() {
   const dispatch = useAppDispatch();
   const items = useAppSelector((state) => state.cart.items);
   const hydrated = useAppSelector((state) => state.cart.hydrated);
+  const hasMounted = useIsClient();
   const [pendingRemoval, setPendingRemoval] = useState<Product | null>(null);
   const cartProducts = items.flatMap((item) => {
     const product = products.find((entry) => entry.id === item.productId);
@@ -38,7 +40,7 @@ export default function CartPage() {
     .filter((product) => !items.some((item) => item.productId === product.id))
     .slice(0, 4);
 
-  if (!hydrated) {
+  if (!hasMounted || !hydrated) {
     return (
       <div
         aria-busy="true"
