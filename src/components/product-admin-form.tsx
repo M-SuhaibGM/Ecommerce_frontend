@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, Upload } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +46,14 @@ const emptyProduct: ProductFormState = {
   isActive: true,
 };
 
+function slugifyProductName(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export function ProductAdminForm({ productId }: { productId?: string }) {
   const router = useRouter();
   const accessToken = useAppSelector((state) => state.auth.accessToken);
@@ -53,6 +62,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
     accessTokenRef.current = accessToken;
   }, [accessToken]);
   const [values, setValues] = useState(emptyProduct);
+  const [slugTouched, setSlugTouched] = useState(Boolean(productId));
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -210,6 +220,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
         },
         accessToken,
       );
+      toast.success(productId ? "Product updated." : "Product created.");
       router.push("/admin/products");
     } catch (requestError) {
       setError(
@@ -269,14 +280,23 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
             id="product-name"
             label="Product name"
             value={values.name}
-            onChange={(value) => update("name", value)}
+            onChange={(value) => {
+              setValues((current) => ({
+                ...current,
+                name: value,
+                slug: slugTouched ? current.slug : slugifyProductName(value),
+              }));
+            }}
             required
           />
           <FormField
             id="product-slug"
             label="Slug"
             value={values.slug}
-            onChange={(value) => update("slug", value)}
+            onChange={(value) => {
+              setSlugTouched(true);
+              update("slug", value);
+            }}
             required
           />
         </div>
