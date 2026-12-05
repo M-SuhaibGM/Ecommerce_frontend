@@ -59,7 +59,7 @@ export default function CartPage() {
                 key={index}
                 className="grid grid-cols-[88px_1fr_auto] gap-4 py-5 sm:grid-cols-[112px_1fr_auto] sm:gap-6"
               >
-                <Skeleton className="aspect-[4/5] w-full rounded-sm bg-[#e6e9df]" />
+                <Skeleton className="aspect-4/5 w-full rounded-sm bg-[#e6e9df]" />
                 <div className="space-y-3 py-1">
                   <Skeleton className="h-3 w-16 bg-[#e6e9df]" />
                   <Skeleton className="h-5 w-36 max-w-full bg-[#e6e9df]" />
@@ -84,7 +84,7 @@ export default function CartPage() {
         <p className="mt-6 text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
           YOUR FORMA BAG
         </p>
-        <h1 className="font-display mt-3 text-4xl tracking-[-0.05em] text-[#2f3d33]">
+        <h1 className="font-display mt-3 text-4xl tracking-tighter text-[#2f3d33]">
           Nothing here just yet.
         </h1>
         <p className="mt-3 max-w-sm text-sm leading-6 text-[#777a71]">
@@ -136,7 +136,7 @@ export default function CartPage() {
             >
               <Link
                 href={`/products/${product.slug}`}
-                className="relative aspect-[4/5] overflow-hidden rounded-sm"
+                className="relative aspect-4/5 overflow-hidden rounded-sm"
                 style={{ backgroundColor: product.color }}
               >
                 <ProductImage

@@ -165,7 +165,7 @@ function CheckoutForm() {
         <p className="mt-5 text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
           ORDER PLACED
         </p>
-        <h1 className="font-display mt-3 text-4xl tracking-[-0.05em] text-[#2f3d33]">
+        <h1 className="font-display mt-3 text-4xl tracking-tighter text-[#2f3d33]">
           Thank you.
         </h1>
         <p className="mt-3 text-sm leading-6 text-[#777a71]">{confirmation}</p>

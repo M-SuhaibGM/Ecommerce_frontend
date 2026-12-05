@@ -8,9 +8,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ProductImage } from "@/components/product-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { apiRequest, getFreshAccessToken } from "@/lib/api";
+import { isHttpsImageUrl, productFormSchema } from "@/lib/product-validation";
 import { useUploadThing } from "@/lib/uploadthing";
 import { useAppSelector } from "@/store/hooks";
 
@@ -68,6 +70,12 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
   const [saving, setSaving] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof ProductFormState, string>>
+  >({});
+  const [imageSource, setImageSource] = useState<
+    "choose" | "upload" | "url" | null
+  >(null);
   const { startUpload, isUploading } = useUploadThing("productImage", {
     headers: async (): Promise<HeadersInit> => {
       const token = await getFreshAccessToken(accessTokenRef.current);
@@ -86,7 +94,14 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
           .filter(Boolean)
           .join("\n"),
       }));
+      setFieldErrors((current) => {
+        if (!current.images) return current;
+        const next = { ...current };
+        delete next.images;
+        return next;
+      });
       setUploadError("");
+      setImageSource(null);
     },
     onUploadError: (uploadError) => {
       setUploadError(uploadError.message);
@@ -161,6 +176,12 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
     value: ProductFormState[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
   }
 
   function uploadImage(file: File) {
@@ -170,7 +191,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
       return;
     }
     if (file.size === 0 || file.size > MAX_IMAGE_SIZE_BYTES) {
-      setUploadError("Choose an image smaller than 10 MB.");
+      setUploadError("Choose an image no larger than 8 MB.");
       return;
     }
     if (!accessToken) {
@@ -198,8 +219,23 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!accessToken) return;
+    const parsedValues = productFormSchema.safeParse(values);
+    if (!parsedValues.success) {
+      const nextErrors: Partial<Record<keyof ProductFormState, string>> = {};
+      for (const issue of parsedValues.error.issues) {
+        const field = issue.path[0];
+        if (typeof field === "string" && field in emptyProduct) {
+          nextErrors[field as keyof ProductFormState] ??= issue.message;
+        }
+      }
+      setFieldErrors(nextErrors);
+      setError("");
+      return;
+    }
+
     setSaving(true);
     setError("");
+    setFieldErrors({});
 
     try {
       await apiRequest(
@@ -208,15 +244,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
           : "/admin/products",
         {
           method: productId ? "PATCH" : "POST",
-          body: JSON.stringify({
-            ...values,
-            price: Number(values.price),
-            stock: Number(values.stock),
-            images: values.images
-              .split("\n")
-              .map((image) => image.trim())
-              .filter(Boolean),
-          }),
+          body: JSON.stringify(parsedValues.data),
         },
         accessToken,
       );
@@ -274,7 +302,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
         Add the details customers need to discover and choose this product.
       </p>
 
-      <form onSubmit={submit} className="mt-7 space-y-5">
+      <form noValidate onSubmit={submit} className="mt-7 space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             id="product-name"
@@ -286,8 +314,16 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
                 name: value,
                 slug: slugTouched ? current.slug : slugifyProductName(value),
               }));
+              setFieldErrors((current) => {
+                if (!current.name && (slugTouched || !current.slug)) return current;
+                const next = { ...current };
+                delete next.name;
+                if (!slugTouched) delete next.slug;
+                return next;
+              });
             }}
             required
+            error={fieldErrors.name}
           />
           <FormField
             id="product-slug"
@@ -298,6 +334,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
               update("slug", value);
             }}
             required
+            error={fieldErrors.slug}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -308,6 +345,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
             <select
               id="categoryId"
               required
+              aria-invalid={Boolean(fieldErrors.categoryId)}
               value={values.categoryId}
               onChange={(event) => update("categoryId", event.target.value)}
               className="h-11 w-full rounded-sm border border-[#d9dbd2] bg-[#fffefa] px-3 text-sm outline-none focus:border-[#809082]"
@@ -319,6 +357,9 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
                 </option>
               ))}
             </select>
+            {fieldErrors.categoryId && (
+              <p className="text-xs text-[#9b5146]">{fieldErrors.categoryId}</p>
+            )}
             {categories.length === 0 && (
               <p className="text-[10px] text-[#92958b]">
                 Add a category first to connect this product.
@@ -331,6 +372,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
             value={values.sku}
             onChange={(value) => update("sku", value)}
             required
+            error={fieldErrors.sku}
           />
         </div>
         <div className="space-y-2">
@@ -340,11 +382,17 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
           <Textarea
             id="description"
             required
+            aria-invalid={Boolean(fieldErrors.description)}
             rows={4}
             value={values.description}
             onChange={(event) => update("description", event.target.value)}
             className="resize-y rounded-sm border-[#d9dbd2] bg-[#fffefa]"
           />
+          {fieldErrors.description && (
+            <p className="text-xs text-[#9b5146]">
+              {fieldErrors.description}
+            </p>
+          )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
@@ -356,6 +404,7 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
             value={values.price}
             onChange={(value) => update("price", value)}
             required
+            error={fieldErrors.price}
           />
           <FormField
             id="stock"
@@ -366,53 +415,144 @@ export function ProductAdminForm({ productId }: { productId?: string }) {
             value={values.stock}
             onChange={(value) => update("stock", value)}
             required
+            error={fieldErrors.stock}
           />
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="image-upload" className="text-xs text-[#555d54]">
+            <p className="text-xs text-[#555d54]">
               Product images
-            </Label>
+            </p>
             <span className="text-[10px] text-[#92958b]">Up to 8 MB each</span>
           </div>
-          <label
-            htmlFor="image-upload"
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-[#bfc4b9] bg-[#f7f6f1] px-3 text-xs text-[#43564a] hover:bg-[#f0f0e9] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
-          >
-            {isUploading ? (
-              <LoaderCircle className="animate-spin" size={15} />
-            ) : (
-              <Upload size={15} />
-            )}
-            {isUploading ? "Uploading image…" : "Upload image"}
-            <input
-              id="image-upload"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              disabled={isUploading}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void uploadImage(file);
-              }}
-              className="sr-only"
-            />
-          </label>
-          <Label htmlFor="images" className="sr-only">
-            Image URLs
-          </Label>
-          <Textarea
-            id="images"
-            rows={3}
-            placeholder="One public image URL per line"
-            value={values.images}
-            onChange={(event) => update("images", event.target.value)}
-            className="resize-y rounded-sm border-[#d9dbd2] bg-[#fffefa]"
-          />
-          <p className="text-[10px] leading-5 text-[#92958b]">
-            Uploaded images are added here. You can also paste public Unsplash
-            or other image URLs, one per line.
-          </p>
+          {imageSource === null && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImageSource("choose")}
+              className="h-10 rounded-sm border-dashed border-[#bfc4b9] bg-[#f7f6f1] px-4 text-xs text-[#43564a]"
+            >
+              <Upload size={14} /> Add image
+            </Button>
+          )}
+          {imageSource === "choose" && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setImageSource("upload")}
+                className="h-10 rounded-sm px-4 text-xs"
+              >
+                <Upload size={14} /> Upload a file
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setImageSource("url")}
+                className="h-10 rounded-sm px-4 text-xs"
+              >
+                Use an image URL
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setImageSource(null)}
+                className="h-10 rounded-sm px-3 text-xs"
+              >
+                Cancel
+              </Button>
+            </div>
+          )}
+          {imageSource === "upload" && (
+            <div className="space-y-2">
+              <label
+                htmlFor="image-upload"
+                className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-dashed border-[#bfc4b9] bg-[#f7f6f1] px-3 text-xs text-[#43564a] hover:bg-[#f0f0e9] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+              >
+                {isUploading ? (
+                  <LoaderCircle className="animate-spin" size={15} />
+                ) : (
+                  <Upload size={15} />
+                )}
+                {isUploading ? "Uploading image…" : "Choose an image"}
+                <input
+                  id="image-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  disabled={isUploading}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void uploadImage(file);
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setImageSource("choose")}
+                className="h-8 px-2 text-[10px]"
+              >
+                Choose another image method
+              </Button>
+            </div>
+          )}
+          {imageSource === "url" && (
+            <div className="space-y-2">
+              <Label htmlFor="images" className="text-xs text-[#555d54]">
+                Image URL(s)
+              </Label>
+              <Textarea
+                id="images"
+                rows={3}
+                aria-invalid={Boolean(fieldErrors.images)}
+                placeholder="One https:// image URL per line"
+                value={values.images}
+                onChange={(event) => update("images", event.target.value)}
+                className="resize-y rounded-sm border-[#d9dbd2] bg-[#fffefa]"
+              />
+              <p className="text-[10px] leading-5 text-[#92958b]">
+                Use an HTTPS image URL. Add one image URL per line.
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setImageSource(null)}
+                className="h-8 px-2 text-[10px]"
+              >
+                Done
+              </Button>
+            </div>
+          )}
+          {fieldErrors.images && (
+            <p role="alert" className="text-xs leading-5 text-[#9b5146]">
+              {fieldErrors.images}
+            </p>
+          )}
+          {values.images.split(/\r?\n/).map((image) => image.trim()).filter(isHttpsImageUrl)
+            .length > 0 && (
+            <div className="flex flex-wrap gap-3" aria-label="Image previews">
+              {values.images
+                .split(/\r?\n/)
+                .map((image) => image.trim())
+                .filter(isHttpsImageUrl)
+                .map((image, index) => (
+                  <div
+                    key={`${image}-${index}`}
+                    className="relative size-20 overflow-hidden rounded-sm border border-[#d9dbd2] bg-[#f7f6f1]"
+                  >
+                    <ProductImage
+                      src={image}
+                      fallbackSrc="/images/still-life-vase.svg"
+                      alt={`Product image preview ${index + 1}`}
+                      sizes="80px"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+            </div>
+          )}
           {uploadError && (
             <p role="alert" className="text-xs leading-5 text-[#9b5146]">
               {uploadError}
@@ -474,6 +614,7 @@ function FormField({
   required = false,
   min,
   step,
+  error,
 }: {
   id: string;
   label: string;
@@ -483,6 +624,7 @@ function FormField({
   required?: boolean;
   min?: string;
   step?: string;
+  error?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -495,10 +637,12 @@ function FormField({
         min={min}
         step={step}
         required={required}
+        aria-invalid={Boolean(error)}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-11 rounded-sm border-[#d9dbd2] bg-[#fffefa]"
       />
+      {error && <p className="text-xs text-[#9b5146]">{error}</p>}
     </div>
   );
 }
