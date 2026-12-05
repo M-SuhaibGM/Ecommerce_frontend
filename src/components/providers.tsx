@@ -9,12 +9,13 @@ import {
   setSession,
   startAuthBootstrap,
 } from "@/store/auth-slice";
-import { hydrateCart, type CartLine } from "@/store/cart-slice";
+import { isProduct } from "@/lib/products";
+import { hydrateCart, type PersistedCartLine } from "@/store/cart-slice";
 import { store } from "@/store";
 import { GlobalLoading } from "@/components/global-loading";
 import { Toaster } from "@/components/ui/sonner";
 
-function readCart(): CartLine[] {
+function readCart(): PersistedCartLine[] {
   const saved = window.localStorage.getItem("forma-cart");
   if (!saved) return [];
 
@@ -24,7 +25,7 @@ function readCart(): CartLine[] {
   }
 
   return parsed.filter(
-    (line): line is CartLine =>
+    (line): line is PersistedCartLine =>
       typeof line === "object" &&
       line !== null &&
       "productId" in line &&
@@ -32,7 +33,10 @@ function readCart(): CartLine[] {
       "quantity" in line &&
       typeof line.quantity === "number" &&
       Number.isInteger(line.quantity) &&
-      line.quantity > 0,
+      line.quantity > 0 &&
+      (!("product" in line) ||
+        line.product === undefined ||
+        isProduct(line.product)),
   );
 }
 

@@ -22,6 +22,29 @@ export type StorefrontProductRecord = Omit<
   price: string | number;
 };
 
+export function isProduct(value: unknown): value is Product {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+
+  return (
+    typeof record.id === "string" &&
+    typeof record.name === "string" &&
+    typeof record.slug === "string" &&
+    typeof record.category === "string" &&
+    typeof record.description === "string" &&
+    typeof record.price === "number" &&
+    Number.isFinite(record.price) &&
+    typeof record.sku === "string" &&
+    typeof record.stock === "number" &&
+    Number.isInteger(record.stock) &&
+    record.stock >= 0 &&
+    Array.isArray(record.images) &&
+    record.images.every((image) => typeof image === "string") &&
+    typeof record.isActive === "boolean" &&
+    typeof record.color === "string"
+  );
+}
+
 export function normalizeStorefrontProduct(
   product: StorefrontProductRecord,
 ): Product {

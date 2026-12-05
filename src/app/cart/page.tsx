@@ -28,10 +28,10 @@ export default function CartPage() {
   const hydrated = useAppSelector((state) => state.cart.hydrated);
   const hasMounted = useIsClient();
   const [pendingRemoval, setPendingRemoval] = useState<Product | null>(null);
-  const cartProducts = items.flatMap((item) => {
-    const product = products.find((entry) => entry.id === item.productId);
-    return product ? [{ product, quantity: item.quantity }] : [];
-  });
+  const cartProducts = items.map(({ product, quantity }) => ({
+    product,
+    quantity,
+  }));
   const subtotal = cartProducts.reduce(
     (total, item) => total + item.product.price * item.quantity,
     0,

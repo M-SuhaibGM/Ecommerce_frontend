@@ -42,7 +42,7 @@ export function AddToCartButton({
     if (!cartReady || soldOut) return;
 
     const quantityToAdd = Math.min(quantity, availableQuantity);
-    dispatch(addItem({ productId: product.id, quantity: quantityToAdd }));
+    dispatch(addItem({ product, quantity: quantityToAdd }));
     toast.success(`${product.name} added to your bag`, {
       description: `${quantityToAdd} ${
         quantityToAdd === 1 ? "item" : "items"

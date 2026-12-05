@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { products } from "../lib/products";
 import cartReducer, {
   addItem,
   hydrateCart,
@@ -11,21 +12,22 @@ describe("cart reducer", () => {
     const first = cartReducer(
       undefined,
       addItem({
-        productId: "00000000-0000-4000-8000-000000000001",
+        product: products[0],
         quantity: 1,
       }),
     );
     const next = cartReducer(
       first,
       addItem({
-        productId: "00000000-0000-4000-8000-000000000001",
+        product: products[0],
         quantity: 2,
       }),
     );
 
     expect(next.items).toEqual([
       {
-        productId: "00000000-0000-4000-8000-000000000001",
+        productId: products[0].id,
+        product: products[0],
         quantity: 3,
       },
     ]);
@@ -35,7 +37,7 @@ describe("cart reducer", () => {
     const populated = cartReducer(
       undefined,
       addItem({
-        productId: "00000000-0000-4000-8000-000000000002",
+        product: products[1],
         quantity: 1,
       }),
     );
@@ -52,22 +54,23 @@ describe("cart reducer", () => {
   });
 
   it("caps added and updated quantities at available stock", () => {
-    const productId = "00000000-0000-4000-8000-000000000005";
+    const product = products[4];
+    const productId = product.id;
     const populated = cartReducer(
       undefined,
-      addItem({ productId, quantity: 3 }),
+      addItem({ product, quantity: 3 }),
     );
-    const added = cartReducer(populated, addItem({ productId, quantity: 5 }));
+    const added = cartReducer(populated, addItem({ product, quantity: 5 }));
     const updated = cartReducer(
       added,
       setQuantity({ productId, quantity: 20 }),
     );
 
-    expect(updated.items).toEqual([{ productId, quantity: 4 }]);
+    expect(updated.items).toEqual([{ productId, product, quantity: 4 }]);
   });
 
   it("caps restored cart quantities and ignores unavailable products", () => {
-    const productId = "00000000-0000-4000-8000-000000000005";
+    const productId = products[4].id;
     const restored = cartReducer(
       undefined,
       hydrateCart([
@@ -76,14 +79,37 @@ describe("cart reducer", () => {
       ]),
     );
 
-    expect(restored.items).toEqual([{ productId, quantity: 4 }]);
+    expect(restored.items).toEqual([
+      { productId, product: products[4], quantity: 4 },
+    ]);
+  });
+
+  it("adds and restores products that are not in the built-in catalog", () => {
+    const product = {
+      ...products[0],
+      id: "created-product",
+      slug: "created-product",
+      stock: 3,
+    };
+    const added = cartReducer(
+      undefined,
+      addItem({ product, quantity: 2 }),
+    );
+    const restored = cartReducer(
+      undefined,
+      hydrateCart(added.items),
+    );
+
+    expect(restored.items).toEqual([
+      { productId: product.id, product, quantity: 2 },
+    ]);
   });
 
   it("removes a specific product line", () => {
     const populated = cartReducer(
       undefined,
       addItem({
-        productId: "00000000-0000-4000-8000-000000000003",
+        product: products[2],
         quantity: 2,
       }),
     );
@@ -91,7 +117,7 @@ describe("cart reducer", () => {
     expect(
       cartReducer(
         populated,
-        removeItem("00000000-0000-4000-8000-000000000003"),
+        removeItem(products[2].id),
       ).items,
     ).toEqual([]);
   });

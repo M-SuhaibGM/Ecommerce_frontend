@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, apiRequest } from "@/lib/api";
-import { formatPrice, products } from "@/lib/products";
+import { formatPrice } from "@/lib/products";
 import { useIsClient } from "@/lib/use-is-client";
 import { clearCart, removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -88,10 +88,10 @@ function CheckoutForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState<OrderRecord | null>(null);
-  const cartProducts = items.flatMap((item) => {
-    const product = products.find((entry) => entry.id === item.productId);
-    return product ? [{ product, quantity: item.quantity }] : [];
-  });
+  const cartProducts = items.map(({ product, quantity }) => ({
+    product,
+    quantity,
+  }));
   const subtotal = cartProducts.reduce(
     (total, item) => total + item.product.price * item.quantity,
     0,
