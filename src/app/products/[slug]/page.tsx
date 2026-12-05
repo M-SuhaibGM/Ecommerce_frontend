@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,26 +15,106 @@ import { ProductGrid } from "@/components/product-grid";
 import { ProductImage } from "@/components/product-image";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { formatPrice, getProduct, products } from "@/lib/products";
+import { apiRequest } from "@/lib/api";
+import {
+  formatPrice,
+  normalizeStorefrontProduct,
+  type Product,
+  type StorefrontProductRecord,
+} from "@/lib/products";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
-}
+type ProductPageState =
+  | { slug: string; status: "loading" }
+  | { slug: string; status: "error"; message: string }
+  | {
+      slug: string;
+      status: "ready";
+      product: Product;
+      related: Product[];
+    };
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const product = getProduct(slug);
-  if (!product) notFound();
+export default function ProductPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [productState, setProductState] = useState<ProductPageState>({
+    slug: "",
+    status: "loading",
+  });
 
-  const related = products
-    .filter(
-      (item) => item.category === product.category && item.id !== product.id,
-    )
-    .slice(0, 4);
+  useEffect(() => {
+    let active = true;
+
+    apiRequest<{
+      product: StorefrontProductRecord;
+      relatedProducts: StorefrontProductRecord[];
+    }>(`/products/${encodeURIComponent(slug)}`)
+      .then((data) => {
+        if (!active) return;
+        setProductState({
+          slug,
+          status: "ready",
+          product: normalizeStorefrontProduct(data.product),
+          related: data.relatedProducts.map(normalizeStorefrontProduct),
+        });
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setProductState({
+            slug,
+            status: "error",
+            message:
+              requestError instanceof Error
+                ? requestError.message
+                : "Could not load this product.",
+          });
+        }
+      })
+
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  const currentState =
+    productState.slug === slug
+      ? productState
+      : { slug, status: "loading" as const };
+
+  if (currentState.status === "loading") {
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Loading product"
+        className="page-wrap grid min-h-[50vh] gap-9 pb-16 pt-8 md:grid-cols-2 md:gap-16 md:pt-12"
+      >
+        <Skeleton className="aspect-[4/5] w-full bg-[#e6e9df]" />
+        <div className="space-y-5 py-8">
+          <Skeleton className="h-4 w-28 bg-[#e6e9df]" />
+          <Skeleton className="h-12 w-3/4 bg-[#e6e9df]" />
+          <Skeleton className="h-6 w-24 bg-[#e6e9df]" />
+          <Skeleton className="h-24 w-full bg-[#e6e9df]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (currentState.status === "error") {
+    return (
+      <div className="page-wrap flex min-h-[50vh] flex-col items-start justify-center py-16">
+        <p role="alert" className="text-sm text-[#9b5146]">
+          {currentState.message}
+        </p>
+        <Link
+          href="/products"
+          className="mt-4 inline-flex items-center gap-2 text-xs text-[#566b59] hover:text-[#2f493e]"
+        >
+          <ArrowLeft size={14} /> Back to the collection
+        </Link>
+      </div>
+    );
+  }
+
+  const { product, related } = currentState;
 
   return (
     <div className="page-wrap pb-16 pt-8 md:pb-24 md:pt-12">

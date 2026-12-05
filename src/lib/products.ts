@@ -14,6 +14,28 @@ export type Product = {
   color: string;
 };
 
+export type StorefrontProductRecord = Omit<
+  Product,
+  "category" | "color" | "fallbackImage" | "price"
+> & {
+  category: { name: string };
+  price: string | number;
+};
+
+export function normalizeStorefrontProduct(
+  product: StorefrontProductRecord,
+): Product {
+  const fallbackImage = "/images/still-life-vase.svg";
+  return {
+    ...product,
+    category: product.category.name,
+    price: Number(product.price),
+    images: product.images.length > 0 ? product.images : [fallbackImage],
+    fallbackImage,
+    color: "#d9d4c9",
+  };
+}
+
 export const products: Product[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",

@@ -7,8 +7,11 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Clock,
   LoaderCircle,
+  MapPin,
   Minus,
+  Package,
   Plus,
 } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
@@ -22,6 +25,14 @@ import { useIsClient } from "@/lib/use-is-client";
 import { clearCart, removeItem, setQuantity } from "@/store/cart-slice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { ProductImage } from "@/components/product-image";
+import { OrderStatusBadge } from "@/components/order-status-badge";
+import {
+  formatOrderCurrency,
+  formatOrderDateTime,
+  formatOrderReference,
+  resolveOrderItemMedia,
+  type OrderRecord,
+} from "@/lib/orders";
 
 type ShippingFields = {
   shippingName: string;
@@ -65,10 +76,7 @@ function phoneDigits(value: string) {
   return digits.slice(0, 10);
 }
 
-type PlaceOrderResult = {
-  id?: string;
-  order?: { id?: string };
-};
+type PlaceOrderResult = { order: OrderRecord };
 
 function CheckoutForm() {
   const dispatch = useAppDispatch();
@@ -79,7 +87,7 @@ function CheckoutForm() {
   const [shipping, setShipping] = useState(initialShipping);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [confirmation, setConfirmation] = useState("");
+  const [confirmation, setConfirmation] = useState<OrderRecord | null>(null);
   const cartProducts = items.flatMap((item) => {
     const product = products.find((entry) => entry.id === item.productId);
     return product ? [{ product, quantity: item.quantity }] : [];
@@ -93,7 +101,7 @@ function CheckoutForm() {
     event.preventDefault();
     if (!accessToken) return;
     setError("");
-    setConfirmation("");
+    setConfirmation(null);
     setSubmitting(true);
 
     try {
@@ -113,12 +121,7 @@ function CheckoutForm() {
         accessToken,
       );
       dispatch(clearCart());
-      const orderId = result.order?.id ?? result.id;
-      setConfirmation(
-        orderId
-          ? `Your order ${orderId} has been placed with status pending.`
-          : "Your order was accepted. You can find its details in your order history.",
-      );
+      setConfirmation(result.order);
     } catch (requestError) {
       const message =
         requestError instanceof ApiError && requestError.status === 404
@@ -159,24 +162,7 @@ function CheckoutForm() {
   }
 
   if (confirmation) {
-    return (
-      <div className="page-wrap flex min-h-[52vh] max-w-2xl flex-col items-center justify-center py-16 text-center">
-        <CheckCircle2 size={36} className="text-[#718773]" />
-        <p className="mt-5 text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
-          ORDER PLACED
-        </p>
-        <h1 className="font-display mt-3 text-4xl tracking-tighter text-[#2f3d33]">
-          Thank you.
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-[#777a71]">{confirmation}</p>
-        <Link
-          href="/orders"
-          className="mt-6 text-xs font-medium text-[#405247] underline underline-offset-4"
-        >
-          View your orders
-        </Link>
-      </div>
-    );
+    return <OrderConfirmation order={confirmation} />;
   }
 
   if (cartProducts.length === 0) {
@@ -491,6 +477,146 @@ function CheckoutForm() {
           </p>
         </aside>
       </form>
+    </div>
+  );
+}
+
+function OrderConfirmation({ order }: { order: OrderRecord }) {
+  const shippingFee = Number(order.shippingFee);
+  const totalQuantity = order.items.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+  const addressLines = [
+    order.shippingLine1,
+    order.shippingLine2,
+    [order.shippingCity, order.shippingState, order.shippingPostalCode]
+      .filter(Boolean)
+      .join(", "),
+    order.shippingCountry,
+  ].filter(Boolean);
+
+  return (
+    <div className="page-wrap pb-16 pt-10 md:pb-24 md:pt-14">
+      <section className="mx-auto max-w-3xl rounded-sm border border-[#e2e1d9] bg-[#fffefa] px-5 py-8 text-center sm:px-8">
+        <CheckCircle2 size={36} className="mx-auto text-[#718773]" />
+        <p className="mt-4 text-[10px] font-semibold tracking-[0.2em] text-[#89917f]">
+          ORDER PLACED
+        </p>
+        <h1 className="font-display mt-2 text-4xl tracking-tighter text-[#2f3d33]">
+          Thank you.
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-[#777a71]">
+          Your order has been received. Here are the details.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <OrderStatusBadge status={order.status} />
+          <span className="font-mono text-xs text-[#89917f]">
+            {formatOrderReference(order.id)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#777a71]">
+            <Clock size={13} />
+            {formatOrderDateTime(order.createdAt)}
+          </span>
+        </div>
+      </section>
+
+      <div className="mx-auto mt-6 grid max-w-5xl gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <section className="rounded-sm border border-[#e2e1d9] bg-[#fffefa] p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 border-b border-[#efeee8] pb-4 text-xs font-semibold tracking-[0.16em] text-[#788675]">
+            <Package size={14} /> ITEMS ({totalQuantity})
+          </h2>
+          <div className="divide-y divide-[#efeee8]">
+            {order.items.map((item, index) => {
+              const media = resolveOrderItemMedia(item);
+              const lineTotal = Number(item.unitPrice) * item.quantity;
+              return (
+                <div
+                  key={item.id ?? `${item.productName}-${index}`}
+                  className="flex items-center gap-4 py-4"
+                >
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-sm border border-[#e6e5dc] bg-[#f3f1ea]">
+                    <ProductImage
+                      src={media.src}
+                      fallbackSrc={media.fallbackSrc}
+                      alt={item.productName}
+                      sizes="80px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-lg text-[#2f3d33]">
+                      {item.productName}
+                    </p>
+                    <p className="mt-1 text-xs text-[#777a71]">
+                      {formatOrderCurrency(item.unitPrice)} × {item.quantity}
+                    </p>
+                  </div>
+                  <p className="text-sm font-semibold text-[#2f3d33]">
+                    {formatOrderCurrency(lineTotal)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <aside className="space-y-6">
+          <section className="rounded-sm border border-[#e2e1d9] bg-[#fffefa] p-5 sm:p-6">
+            <h2 className="text-xs font-semibold tracking-[0.16em] text-[#788675]">
+              ORDER SUMMARY
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="flex justify-between text-[#5d625a]">
+                <dt>Subtotal</dt>
+                <dd>{formatOrderCurrency(order.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between text-[#5d625a]">
+                <dt>Shipping</dt>
+                <dd>
+                  {shippingFee === 0
+                    ? "Free"
+                    : formatOrderCurrency(shippingFee)}
+                </dd>
+              </div>
+              <div className="flex justify-between border-t border-[#efeee8] pt-3 text-base font-semibold text-[#2f3d33]">
+                <dt>Total</dt>
+                <dd>{formatOrderCurrency(order.total)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="rounded-sm border border-[#e2e1d9] bg-[#fffefa] p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-[#788675]">
+              <MapPin size={14} /> SHIPPING ADDRESS
+            </h2>
+            <div className="mt-4 space-y-1 text-sm leading-6 text-[#555d54]">
+              <p className="font-medium text-[#2f3d33]">
+                {order.shippingName}
+              </p>
+              {order.shippingPhone && <p>{order.shippingPhone}</p>}
+              {addressLines.map((line, index) => (
+                <p key={`${line}-${index}`}>{line}</p>
+              ))}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <Link
+          href={`/orders/${encodeURIComponent(order.id)}`}
+          className="inline-flex h-11 items-center rounded-sm bg-[#2f493e] px-5 text-xs font-medium text-white hover:bg-[#24392f]"
+        >
+          View order details
+        </Link>
+        <Link
+          href="/products"
+          className="inline-flex h-11 items-center rounded-sm border border-[#d9dbd2] px-5 text-xs font-medium text-[#405247] hover:bg-[#f7f6f2]"
+        >
+          Continue shopping
+        </Link>
+      </div>
     </div>
   );
 }

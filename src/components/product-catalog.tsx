@@ -1,24 +1,85 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CircleAlert, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
 import { ProductGrid } from "@/components/product-grid";
 import { Input } from "@/components/ui/input";
-import type { Product } from "@/lib/products";
-import { categories } from "@/lib/products";
+import { Skeleton } from "@/components/ui/skeleton";
+import { apiRequest } from "@/lib/api";
+import {
+  normalizeStorefrontProduct,
+  type Product,
+  type StorefrontProductRecord,
+} from "@/lib/products";
+import { Button } from "@/components/ui/button";
+
+type CatalogState =
+  | { key: number; status: "loading" }
+  | { key: number; status: "error"; message: string }
+  | { key: number; status: "ready"; products: Product[] };
+
+const EMPTY_PRODUCTS: Product[] = [];
 
 export function ProductCatalog({
-  products,
   initialCategory,
   initialQuery,
 }: {
-  products: Product[];
   initialCategory: string;
   initialQuery: string;
 }) {
   const [category, setCategory] = useState(initialCategory);
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState("featured");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [catalogState, setCatalogState] = useState<CatalogState>({
+    key: 0,
+    status: "loading",
+  });
+
+  useEffect(() => {
+    let active = true;
+
+    apiRequest<{ products: StorefrontProductRecord[] }>("/products")
+      .then((data) => {
+        if (active) {
+          setCatalogState({
+            key: reloadKey,
+            status: "ready",
+            products: data.products.map(normalizeStorefrontProduct),
+          });
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setCatalogState({
+            key: reloadKey,
+            status: "error",
+            message:
+              requestError instanceof Error
+                ? requestError.message
+                : "Could not load products.",
+          });
+        }
+      })
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  const currentState: CatalogState =
+    catalogState.key === reloadKey
+      ? catalogState
+      : { key: reloadKey, status: "loading" };
+  const loading = currentState.status === "loading";
+  const error = currentState.status === "error" ? currentState.message : "";
+  const products =
+    currentState.status === "ready" ? currentState.products : EMPTY_PRODUCTS;
+
+  const categories = useMemo(
+    () => ["All", ...new Set(products.map((product) => product.category))],
+    [products],
+  );
 
   const visibleProducts = useMemo(() => {
     const filtered = products.filter((product) => {
@@ -58,8 +119,13 @@ export function ProductCatalog({
             moments that make a home.
           </p>
           <p className="mt-6 w-fit rounded-full border border-white/70 bg-[#f7f6f2]/85 px-4 py-2 text-xs text-[#626a60] backdrop-blur-sm">
-            {visibleProducts.length} considered{" "}
-            {visibleProducts.length === 1 ? "piece" : "pieces"}
+            {loading
+              ? "Loading products…"
+              : error
+                ? "Products unavailable"
+                : `${visibleProducts.length} considered ${
+                    visibleProducts.length === 1 ? "piece" : "pieces"
+                  }`}
           </p>
         </div>
       </section>
@@ -114,7 +180,40 @@ export function ProductCatalog({
         </div>
       </div>
 
-      <ProductGrid products={visibleProducts} />
+      {error ? (
+        <div className="rounded-sm border border-[#e9d4cf] bg-[#fbf2ef] p-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-[#8f4e45]">
+            <CircleAlert size={16} /> Could not load products
+          </div>
+          <p role="alert" className="mt-2 text-xs leading-5 text-[#9b625a]">
+            {error}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="mt-4 h-9 rounded-lg border-[#dfc1ba] bg-white text-xs text-[#8f4e45] hover:bg-[#fdf8f6]"
+          >
+            <RefreshCw size={13} /> Try again
+          </Button>
+        </div>
+      ) : loading ? (
+        <div
+          aria-busy="true"
+          aria-label="Loading products"
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+        >
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="space-y-3">
+              <Skeleton className="aspect-[4/5] w-full rounded-sm bg-[#e6e9df]" />
+              <Skeleton className="h-3 w-1/3 bg-[#e6e9df]" />
+              <Skeleton className="h-5 w-3/4 bg-[#e6e9df]" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ProductGrid products={visibleProducts} />
+      )}
     </div>
   );
 }

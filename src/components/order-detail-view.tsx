@@ -1,18 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   CircleAlert,
   Clock,
+  LoaderCircle,
   MapPin,
   Package,
+  Pencil,
   RefreshCw,
+  Save,
   UserRound,
+  X,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import {
+  canCancelOrder,
   formatOrderCurrency,
   formatOrderDateTime,
   formatOrderReference,
@@ -26,8 +31,70 @@ import { CancelOrderButton } from "@/components/cancel-order-button";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProductImage } from "@/components/product-image";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppSelector } from "@/store/hooks";
+
+type ShippingAddress = {
+  shippingLine1: string;
+  shippingLine2: string;
+  shippingCity: string;
+  shippingState: string;
+  shippingPostalCode: string;
+  shippingCountry: string;
+};
+
+const SHIPPING_ADDRESS_FIELDS: {
+  key: keyof ShippingAddress;
+  label: string;
+  required: boolean;
+  maxLength: number;
+  autoComplete: string;
+}[] = [
+  {
+    key: "shippingLine1",
+    label: "Address",
+    required: true,
+    maxLength: 200,
+    autoComplete: "address-line1",
+  },
+  {
+    key: "shippingLine2",
+    label: "Apartment, suite, etc. (optional)",
+    required: false,
+    maxLength: 200,
+    autoComplete: "address-line2",
+  },
+  {
+    key: "shippingCity",
+    label: "City",
+    required: true,
+    maxLength: 100,
+    autoComplete: "address-level2",
+  },
+  {
+    key: "shippingState",
+    label: "State / region",
+    required: true,
+    maxLength: 100,
+    autoComplete: "address-level1",
+  },
+  {
+    key: "shippingPostalCode",
+    label: "Postal code",
+    required: true,
+    maxLength: 5,
+    autoComplete: "postal-code",
+  },
+  {
+    key: "shippingCountry",
+    label: "Country",
+    required: true,
+    maxLength: 100,
+    autoComplete: "country-name",
+  },
+];
 
 type DetailState =
   | { status: "loading" }
@@ -50,6 +117,17 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   }, [accessToken]);
 
   const [state, setState] = useState<DetailState>({ status: "loading" });
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [addressDraft, setAddressDraft] = useState<ShippingAddress>({
+    shippingLine1: "",
+    shippingLine2: "",
+    shippingCity: "",
+    shippingState: "",
+    shippingPostalCode: "",
+    shippingCountry: "",
+  });
+  const [savingAddress, setSavingAddress] = useState(false);
+  const [addressError, setAddressError] = useState("");
 
   const loadOrder = useCallback(async () => {
     const token = accessTokenRef.current;
@@ -142,6 +220,31 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   }
 
   const { order } = state;
+  async function saveAddress(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessToken || savingAddress) return;
+    setSavingAddress(true);
+    setAddressError("");
+    try {
+      const result = await apiRequest<{ order: OrderRecord }>(
+        `/orders/${encodeURIComponent(order.id)}/address`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(addressDraft),
+        },
+        accessToken,
+      );
+      setState({ status: "ready", order: result.order });
+      setEditingAddress(false);
+    } catch (error) {
+      setAddressError(
+        error instanceof Error ? error.message : "Could not update the address.",
+      );
+    } finally {
+      setSavingAddress(false);
+    }
+  }
+
   const activeStepIndex = PROGRESS_STEPS.findIndex(
     (step) => step.key === order.status,
   );
@@ -180,9 +283,10 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               orderId={order.id}
               status={order.status}
               accessToken={accessToken}
-              onCancelled={(updated) =>
+              onCancelled={(updated) => {
                 setState({ status: "ready", order: updated })
-              }
+                setEditingAddress(false);
+              }}
             />
             {order.status === "CANCELLED" && (
               <span className="rounded-lg border border-[#e9d4cf] bg-[#fbf2ef] px-3 py-1.5 text-xs text-[#9b5146]">
@@ -317,27 +421,148 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 
           {order.shippingName && (
             <section className="rounded-xl border border-[#e2e1d9] bg-[#fffefa] p-6">
-              <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-[#788675]">
-                <MapPin size={14} /> SHIPPING DETAILS
-              </h3>
-              <div className="mt-4 space-y-1 text-sm leading-6 text-[#555d54]">
-                <p className="font-medium text-[#2f3d33]">
-                  {order.shippingName}
-                </p>
-                {order.shippingPhone && <p>{order.shippingPhone}</p>}
-                {order.shippingLine1 && <p>{order.shippingLine1}</p>}
-                {order.shippingLine2 && <p>{order.shippingLine2}</p>}
-                <p>
-                  {[
-                    order.shippingCity,
-                    order.shippingState,
-                    order.shippingPostalCode,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </p>
-                {order.shippingCountry && <p>{order.shippingCountry}</p>}
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-[#788675]">
+                  <MapPin size={14} /> SHIPPING DETAILS
+                </h3>
+                {!editingAddress && canCancelOrder(order.status) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setAddressDraft({
+                        shippingLine1: order.shippingLine1 ?? "",
+                        shippingLine2: order.shippingLine2 ?? "",
+                        shippingCity: order.shippingCity ?? "",
+                        shippingState: order.shippingState ?? "",
+                        shippingPostalCode: order.shippingPostalCode ?? "",
+                        shippingCountry: order.shippingCountry ?? "",
+                      });
+                      setAddressError("");
+                      setEditingAddress(true);
+                    }}
+                    className="h-8 rounded-lg border-[#d8ded2] bg-white px-3 text-xs text-[#405247] hover:bg-[#f7f8f4]"
+                  >
+                    <Pencil size={13} /> Edit address
+                  </Button>
+                )}
               </div>
+              {editingAddress ? (
+                <form onSubmit={saveAddress} className="mt-4 space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {SHIPPING_ADDRESS_FIELDS.map((field) => {
+                      const id = `order-${order.id}-${field.key}`;
+                      return (
+                        <div
+                          key={field.key}
+                          className={
+                            field.key === "shippingLine1" ||
+                            field.key === "shippingLine2"
+                              ? "sm:col-span-2"
+                              : undefined
+                          }
+                        >
+                          <Label
+                            htmlFor={id}
+                            className="mb-1.5 text-xs text-[#555d54]"
+                          >
+                            {field.label}
+                          </Label>
+                          <Input
+                            id={id}
+                            required={field.required}
+                            maxLength={field.maxLength}
+                            autoComplete={field.autoComplete}
+                            pattern={
+                              field.key === "shippingPostalCode"
+                                ? "[0-9]{5}"
+                                : undefined
+                            }
+                            inputMode={
+                              field.key === "shippingPostalCode"
+                                ? "numeric"
+                                : undefined
+                            }
+                            value={addressDraft[field.key]}
+                            disabled={savingAddress}
+                            onChange={(event) =>
+                              setAddressDraft((current) => ({
+                                ...current,
+                                [field.key]:
+                                  field.key === "shippingPostalCode"
+                                    ? event.target.value
+                                        .replace(/\D/g, "")
+                                        .slice(0, 5)
+                                    : event.target.value,
+                              }))
+                            }
+                            className="h-10 rounded-lg border-[#e2e1d9] bg-white text-sm"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {addressError && (
+                    <p
+                      role="alert"
+                      className="rounded-lg border border-[#e9d4cf] bg-[#fbf2ef] px-3 py-2 text-xs leading-5 text-[#9b5146]"
+                    >
+                      {addressError}
+                    </p>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={savingAddress}
+                      onClick={() => setEditingAddress(false)}
+                      className="h-9 rounded-lg border-[#e2e1d9] bg-white px-3 text-xs"
+                    >
+                      <X size={13} /> Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={savingAddress}
+                      className="h-9 rounded-lg bg-[#2f493e] px-3 text-xs hover:bg-[#24392f]"
+                    >
+                      {savingAddress ? (
+                        <LoaderCircle className="animate-spin" size={13} />
+                      ) : (
+                        <Save size={13} />
+                      )}
+                      {savingAddress ? "Saving" : "Save address"}
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="mt-4 space-y-1 text-sm leading-6 text-[#555d54]">
+                    <p className="font-medium text-[#2f3d33]">
+                      {order.shippingName}
+                    </p>
+                    {order.shippingPhone && <p>{order.shippingPhone}</p>}
+                    {order.shippingLine1 && <p>{order.shippingLine1}</p>}
+                    {order.shippingLine2 && <p>{order.shippingLine2}</p>}
+                    <p>
+                      {[
+                        order.shippingCity,
+                        order.shippingState,
+                        order.shippingPostalCode,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    {order.shippingCountry && <p>{order.shippingCountry}</p>}
+                  </div>
+                  {!canCancelOrder(order.status) && order.status !== "CANCELLED" && (
+                    <p className="mt-3 text-[11px] leading-5 text-[#85887f]">
+                      The address can no longer be changed because this order
+                      has shipped.
+                    </p>
+                  )}
+                </>
+              )}
             </section>
           )}
 

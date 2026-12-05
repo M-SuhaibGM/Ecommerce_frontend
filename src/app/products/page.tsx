@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ProductCatalog } from "@/components/product-catalog";
-import { products } from "@/lib/products";
 
 export default async function ProductsPage({
   searchParams,
@@ -13,7 +12,6 @@ export default async function ProductsPage({
     <Suspense>
       <ProductCatalog
         key={`${category}:${q}`}
-        products={products.filter((product) => product.isActive)}
         initialCategory={category}
         initialQuery={q}
       />
